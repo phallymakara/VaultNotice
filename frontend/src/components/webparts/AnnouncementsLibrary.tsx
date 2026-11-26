@@ -58,26 +58,6 @@ export function AnnouncementsLibrary({
   const { activePersona } = usePersona()
   const { data: announcements, isLoading } = useAnnouncements()
 
-  // Dynamic KPI Stats aligned with benchmark preview
-  const totalNoticesCount = useMemo(() => {
-    return Math.max(48, announcements?.length || 0)
-  }, [announcements])
-
-  const internalNoticesCount = useMemo(() => {
-    return Math.max(
-      32,
-      announcements?.filter((a) => (a.confidentiality_level || "Internal") === "Internal").length || 0
-    )
-  }, [announcements])
-
-  const securedFilesCount = useMemo(() => {
-    const totalFiles = (announcements || []).reduce(
-      (acc, a) => acc + (a.attachment_count || 1),
-      0
-    )
-    return Math.max(112, totalFiles + 107)
-  }, [announcements])
-
   // Sorting
   const filteredAnnouncements = useMemo(() => {
     if (!announcements) return []
@@ -144,7 +124,6 @@ export function AnnouncementsLibrary({
                   <PostAnnouncementDialog
                     open={isCreateModalOpen}
                     onOpenChange={setIsCreateModalOpen}
-                    onSuccess={(newId) => handleOpenNotice(newId)}
                     align="end"
                     trigger={
                       <Button
@@ -179,9 +158,9 @@ export function AnnouncementsLibrary({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Back button to return to dashboard */}
-      <div className="flex items-center justify-between pb-1 border-b border-border/60">
+    <div className="space-y-4">
+      {/* Top Action Bar: Back to Overview and New announcement aligned in one line without horizontal border */}
+      <div className="flex items-center justify-between">
         <Button
           variant="ghost"
           size="sm"
@@ -191,72 +170,25 @@ export function AnnouncementsLibrary({
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Overview</span>
         </Button>
-      </div>
 
-      {/* 1. Action Row */}
-      {activePersona.can_post_announcement && (
-        <div className="flex items-center justify-between">
+        {activePersona.can_post_announcement && (
           <PostAnnouncementDialog
             open={isCreateModalOpen}
             onOpenChange={setIsCreateModalOpen}
-            onSuccess={(newId) => handleOpenNotice(newId)}
-            align="start"
+            align="end"
             trigger={
               <Button
-                className="bg-[#002d62] hover:bg-[#001f44] text-white font-medium h-9 px-3.5 gap-1.5 rounded-lg shrink-0 cursor-pointer transition-colors shadow-none text-xs"
+                className="bg-[#002d62] hover:bg-[#001f44] text-white font-medium h-8 px-3 gap-1.5 rounded-lg shrink-0 cursor-pointer transition-colors shadow-none text-xs"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-3.5 h-3.5" />
                 <span>New announcement</span>
               </Button>
             }
           />
-        </div>
-      )}
-
-      {/* 3. Stat KPI Cards (4 in a row) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Notices */}
-        <div className="rounded-xl border border-border/80 bg-card p-4 sm:p-5 flex flex-col justify-between space-y-2">
-          <span className="text-xs font-medium text-muted-foreground">Total Notices</span>
-          <div>
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              {totalNoticesCount}
-            </span>
-          </div>
-        </div>
-
-        {/* Internal Notices */}
-        <div className="rounded-xl border border-border/80 bg-card p-4 sm:p-5 flex flex-col justify-between space-y-2">
-          <span className="text-xs font-medium text-muted-foreground">Internal Notices</span>
-          <div>
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              {internalNoticesCount}
-            </span>
-          </div>
-        </div>
-
-        {/* Secured Files */}
-        <div className="rounded-xl border border-border/80 bg-card p-4 sm:p-5 flex flex-col justify-between space-y-2">
-          <span className="text-xs font-medium text-muted-foreground">Secured Files</span>
-          <div>
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              {securedFilesCount} files
-            </span>
-          </div>
-        </div>
-
-        {/* Recipient Groups */}
-        <div className="rounded-xl border border-border/80 bg-card p-4 sm:p-5 flex flex-col justify-between space-y-2">
-          <span className="text-xs font-medium text-muted-foreground">Recipient Groups</span>
-          <div>
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              5 groups
-            </span>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* 4. Announcements Table Card */}
+      {/* Announcements Table Card */}
       <div className="rounded-xl border border-border/80 bg-card overflow-hidden">
         {isLoading ? (
           <div className="p-16 text-center text-xs text-muted-foreground space-y-2">

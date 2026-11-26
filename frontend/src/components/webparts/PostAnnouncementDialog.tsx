@@ -115,16 +115,11 @@ export function PostAnnouncementCard({
     )
   })
 
-  // Pre-loaded state matching Image 1
-  const [selectedTemplateName, setSelectedTemplateName] = useState("Holiday notice")
-  const [title, setTitle] = useState("Holiday Schedule Q4")
-  const [content, setContent] = useState(
-    "Dear colleagues,\n\nPlease find attached the public holiday schedule for October to December 2026 and the branch opening arrangements."
-  )
-  const [recipients, setRecipients] = useState<RecipientItem[]>([
-    { id: "grp-all-staff", name: "All Staff", type: "GROUP" },
-    { id: "grp-branch-managers", name: "Branch Managers", type: "GROUP" },
-  ])
+  // Default blank state for new announcement
+  const [selectedTemplateName, setSelectedTemplateName] = useState("Blank Announcement")
+  const [title, setTitle] = useState("")
+  const [content, setContent] = useState("")
+  const [recipients, setRecipients] = useState<RecipientItem[]>([])
   const [attachedDocs, setAttachedDocs] = useState<AttachedDoc[]>([])
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -161,10 +156,6 @@ export function PostAnnouncementCard({
       setContent(
         "Dear colleagues,\n\nPlease find attached the public holiday schedule for October to December 2026 and the branch opening arrangements."
       )
-      setRecipients([
-        { id: "grp-all-staff", name: "All Staff", type: "GROUP" },
-        { id: "grp-branch-managers", name: "Branch Managers", type: "GROUP" },
-      ])
       setAttachedDocs([])
     } else if (templateName === "Blank Announcement") {
       setTitle("")
@@ -204,6 +195,8 @@ export function PostAnnouncementCard({
     if (!recipients.some((r) => r.id === item.id)) {
       setRecipients((prev) => [...prev, item])
     }
+    setRecipientSearch("")
+    setIsRecipientMenuOpen(false)
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -273,6 +266,12 @@ export function PostAnnouncementCard({
 
     try {
       const res = await postMutation.mutateAsync(formData)
+      setTitle("")
+      setContent("")
+      setSelectedTemplateName("Blank Announcement")
+      setAttachedDocs([])
+      setRecipients([])
+      setErrorMessage(null)
       if (onClose) onClose()
       if (onSuccess && res?.id) {
         onSuccess(res.id)
@@ -357,7 +356,7 @@ export function PostAnnouncementCard({
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Holiday Schedule Q4"
+            placeholder="Enter announcement title..."
             className="h-9 text-xs rounded-md border-slate-300 bg-white text-slate-900"
           />
         </div>
@@ -536,11 +535,10 @@ export function PostAnnouncementCard({
                             handleAddRecipient(group)
                             setRecipientSearch("")
                           }}
-                          className={`w-full px-2.5 py-1.5 text-left text-xs rounded-md flex items-center justify-between transition-colors cursor-pointer ${
-                            isSelected
-                              ? "opacity-50 cursor-not-allowed bg-slate-50 text-slate-400"
-                              : "hover:bg-blue-50/80 text-slate-700"
-                          }`}
+                          className={`w-full px-2.5 py-1.5 text-left text-xs rounded-md flex items-center justify-between transition-colors cursor-pointer ${isSelected
+                            ? "opacity-50 cursor-not-allowed bg-slate-50 text-slate-400"
+                            : "hover:bg-blue-50/80 text-slate-700"
+                            }`}
                         >
                           <div className="min-w-0 pr-2">
                             <p className="font-medium truncate text-slate-800">{group.name}</p>
@@ -575,11 +573,10 @@ export function PostAnnouncementCard({
                             handleAddRecipient(user)
                             setRecipientSearch("")
                           }}
-                          className={`w-full px-2.5 py-1.5 text-left text-xs rounded-md flex items-center justify-between transition-colors cursor-pointer ${
-                            isSelected
-                              ? "opacity-50 cursor-not-allowed bg-slate-50 text-slate-400"
-                              : "hover:bg-blue-50/80 text-slate-700"
-                          }`}
+                          className={`w-full px-2.5 py-1.5 text-left text-xs rounded-md flex items-center justify-between transition-colors cursor-pointer ${isSelected
+                            ? "opacity-50 cursor-not-allowed bg-slate-50 text-slate-400"
+                            : "hover:bg-blue-50/80 text-slate-700"
+                            }`}
                         >
                           <div className="min-w-0 pr-2">
                             <p className="font-medium truncate text-slate-800">{user.name}</p>
