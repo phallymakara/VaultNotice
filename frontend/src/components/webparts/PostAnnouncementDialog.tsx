@@ -19,6 +19,7 @@ import { usePostAnnouncement } from "@/hooks/useAnnouncements"
 import { useTemplates } from "@/hooks/useTemplates"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { FileAppLogo } from "@/components/icons/FileAppLogos"
 import {
   Popover,
   PopoverContent,
@@ -124,10 +125,7 @@ export function PostAnnouncementCard({
     { id: "grp-all-staff", name: "All Staff", type: "GROUP" },
     { id: "grp-branch-managers", name: "Branch Managers", type: "GROUP" },
   ])
-  const [attachedDocs, setAttachedDocs] = useState<AttachedDoc[]>([
-    { id: "doc-1", name: "Holiday Calendar Q4 2026.pdf", type: "pdf" },
-    { id: "doc-2", name: "Branch Opening Hours.xlsx", type: "excel" },
-  ])
+  const [attachedDocs, setAttachedDocs] = useState<AttachedDoc[]>([])
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -167,10 +165,7 @@ export function PostAnnouncementCard({
         { id: "grp-all-staff", name: "All Staff", type: "GROUP" },
         { id: "grp-branch-managers", name: "Branch Managers", type: "GROUP" },
       ])
-      setAttachedDocs([
-        { id: "doc-1", name: "Holiday Calendar Q4 2026.pdf", type: "pdf" },
-        { id: "doc-2", name: "Branch Opening Hours.xlsx", type: "excel" },
-      ])
+      setAttachedDocs([])
     } else if (templateName === "Blank Announcement") {
       setTitle("")
       setContent("")
@@ -212,22 +207,21 @@ export function PostAnnouncementCard({
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files) return
-    const files = Array.from(e.target.files)
-    const newDocs: AttachedDoc[] = files.map((f, idx) => {
-      const ext = f.name.split(".").pop()?.toLowerCase()
-      let type: "pdf" | "excel" | "generic" = "generic"
-      if (ext === "pdf") type = "pdf"
-      else if (ext === "xls" || ext === "xlsx") type = "excel"
+    if (!e.target.files || e.target.files.length === 0) return
+    const f = e.target.files[0]
+    const ext = f.name.split(".").pop()?.toLowerCase()
+    let type: "pdf" | "excel" | "generic" = "generic"
+    if (ext === "pdf") type = "pdf"
+    else if (ext === "xls" || ext === "xlsx") type = "excel"
 
-      return {
-        id: `upload-${Date.now()}-${idx}`,
-        name: f.name,
-        type,
-        file: f,
-      }
-    })
-    setAttachedDocs((prev) => [...prev, ...newDocs])
+    const newDoc: AttachedDoc = {
+      id: `upload-${Date.now()}`,
+      name: f.name,
+      type,
+      file: f,
+    }
+    // Only one file allowed per announcement
+    setAttachedDocs([newDoc])
     if (fileInputRef.current) fileInputRef.current.value = ""
   }
 
@@ -250,6 +244,10 @@ export function PostAnnouncementCard({
     }
     if (recipients.length === 0) {
       setErrorMessage("Please select at least one recipient group or person.")
+      return
+    }
+    if (attachedDocs.length === 0) {
+      setErrorMessage("Please attach a file (Word, PDF, or Excel) to upload.")
       return
     }
 
@@ -288,12 +286,12 @@ export function PostAnnouncementCard({
   return (
     <div className={`rounded-xl border border-slate-200 bg-[#fbfbfa] overflow-hidden shadow-none w-full flex flex-col ${className}`}>
       {/* 1. Header: Dark Blue Banner with Megaphone Icon (Matching Image 1) */}
-      <div className="bg-[#002d62] px-5 py-3.5 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3">
+      <div className="bg-[#002d62] px-4 py-2.5 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2.5">
           <div className="text-white shrink-0">
-            <Megaphone className="w-5 h-5 text-white stroke-[2.2]" />
+            <Megaphone className="w-4 h-4 text-white stroke-[2.2]" />
           </div>
-          <h3 className="text-base font-bold text-white tracking-tight leading-tight">
+          <h3 className="text-sm sm:text-base font-bold text-white tracking-tight leading-tight">
             Post announcement
           </h3>
         </div>
@@ -312,7 +310,7 @@ export function PostAnnouncementCard({
       {/* 2. Form Body */}
       <form
         onSubmit={handleSubmit}
-        className="p-4 sm:p-5 space-y-3.5 bg-[#fbfbfa] text-slate-800 overflow-y-auto max-h-[calc(92vh-60px)]"
+        className="p-3.5 sm:p-4 space-y-2.5 bg-[#fbfbfa] text-slate-800 overflow-y-auto max-h-[calc(86vh-50px)]"
       >
         {/* Template Field */}
         <div ref={templateMenuRef} className="relative space-y-1">
@@ -446,11 +444,11 @@ export function PostAnnouncementCard({
             {/* Textarea */}
             <textarea
               ref={textareaRef}
-              rows={4}
+              rows={3}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Enter announcement text..."
-              className="w-full p-3 text-xs leading-relaxed text-slate-800 bg-transparent resize-y border-none focus:outline-none focus:ring-0 font-sans"
+              className="w-full p-2.5 text-xs leading-relaxed text-slate-800 bg-transparent resize-y border-none focus:outline-none focus:ring-0 font-sans"
             />
           </div>
         </div>
@@ -463,7 +461,7 @@ export function PostAnnouncementCard({
               setIsRecipientMenuOpen(true)
               searchInputRef.current?.focus()
             }}
-            className="border border-slate-300 rounded-lg bg-white p-2 min-h-[42px] flex items-center gap-2 flex-wrap cursor-text"
+            className="border border-slate-300 rounded-lg bg-white p-1.5 min-h-[38px] flex items-center gap-1.5 flex-wrap cursor-text"
           >
             {recipients.map((r) => (
               <span
@@ -607,26 +605,17 @@ export function PostAnnouncementCard({
         </div>
 
         {/* Attached Files List */}
-        <div className="border border-slate-200 rounded-lg bg-white p-3 space-y-2">
+        <div className="border border-slate-200 rounded-lg bg-white p-2.5 space-y-1.5">
           {attachedDocs.map((doc) => (
             <div
               key={doc.id}
               className="flex items-center justify-between group py-0.5 text-xs"
             >
               <div className="flex items-center gap-2 min-w-0">
-                {doc.type === "pdf" ? (
-                  <div className="w-5 h-5 rounded bg-[#ba1a1a] text-white flex items-center justify-center text-[9px] font-bold shrink-0 select-none">
-                    PDF
-                  </div>
-                ) : doc.type === "excel" ? (
-                  <div className="w-5 h-5 rounded bg-[#107c41] text-white flex items-center justify-center text-[9px] font-bold shrink-0 select-none">
-                    XLS
-                  </div>
-                ) : (
-                  <div className="w-5 h-5 rounded bg-[#0b57d0] text-white flex items-center justify-center text-[9px] font-bold shrink-0 select-none">
-                    DOC
-                  </div>
-                )}
+                <FileAppLogo
+                  type={doc.type === "pdf" ? "PDF" : doc.type === "excel" ? "XLS" : "DOC"}
+                  className="w-5 h-5"
+                />
                 <span className="truncate text-slate-800 font-medium">{doc.name}</span>
               </div>
               <button
@@ -639,22 +628,31 @@ export function PostAnnouncementCard({
             </div>
           ))}
 
-          {/* + Attach file link */}
+          {/* Attach single file */}
           <input
             type="file"
             ref={fileInputRef}
             onChange={handleFileChange}
-            multiple
             className="hidden"
           />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="text-[#005fb8] hover:text-[#004280] text-xs font-medium inline-flex items-center gap-1 pt-1 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Attach file</span>
-          </button>
+          {attachedDocs.length === 0 ? (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-[#005fb8] hover:text-[#004280] text-xs font-medium inline-flex items-center gap-1 pt-1 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Attach file</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-slate-500 hover:text-slate-700 text-xs font-normal inline-flex items-center gap-1 pt-1 cursor-pointer"
+            >
+              <span>Replace file</span>
+            </button>
+          )}
         </div>
 
         {/* Inline Error Message */}
@@ -662,12 +660,12 @@ export function PostAnnouncementCard({
           <p className="text-xs text-red-600 font-medium pt-1">{errorMessage}</p>
         )}
 
-        {/* Post Button & Explanatory Text */}
-        <div className="pt-1 space-y-2">
+        {/* Post Button */}
+        <div className="pt-0.5">
           <Button
             type="submit"
             disabled={postMutation.isPending}
-            className="w-full bg-[#005fb8] hover:bg-[#004ea3] text-white font-medium h-10 rounded-md text-sm cursor-pointer transition-colors shadow-none"
+            className="w-full bg-[#005fb8] hover:bg-[#004ea3] text-white font-medium h-9 rounded-md text-xs sm:text-sm cursor-pointer transition-colors shadow-none"
           >
             {postMutation.isPending ? (
               <span className="flex items-center gap-1.5">
@@ -678,9 +676,6 @@ export function PostAnnouncementCard({
               "Post"
             )}
           </Button>
-          <p className="text-[11px] text-slate-500 text-center leading-normal">
-            Creates a folder only the selected people and groups can open, and emails them a link.
-          </p>
         </div>
       </form>
     </div>

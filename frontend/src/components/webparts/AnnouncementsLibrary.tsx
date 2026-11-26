@@ -1,7 +1,5 @@
 import { useState, useMemo } from "react"
 import {
-  Folder,
-  FolderLock,
   Plus,
   FileText,
   MoreHorizontal,
@@ -32,6 +30,7 @@ import {
 import { getShortRecipientCode, getFullRecipientName } from "@/constants/shortcuts"
 import { NEWS_ITEMS, GENERAL_ANNOUNCEMENTS_ITEMS } from "@/constants/portalSections"
 import { PortalFeedSection } from "./PortalFeedSection"
+import { FileAppLogo } from "@/components/icons/FileAppLogos"
 import picture1 from "@/assets/img/picture-1.webp"
 
 function getRecipientItems(targets?: string[]) {
@@ -90,7 +89,7 @@ export function AnnouncementsLibrary({
     return list
   }, [announcements])
 
-  const handleOpenFolder = (id: number) => {
+  const handleOpenNotice = (id: number) => {
     if (onSelectAnnouncement) {
       onSelectAnnouncement(id)
     }
@@ -138,13 +137,14 @@ export function AnnouncementsLibrary({
             <AnnouncementsFeedWidget
               announcements={filteredAnnouncements}
               isLoading={isLoading}
-              onSelectAnnouncement={handleOpenFolder}
+              onSelectAnnouncement={handleOpenNotice}
               onSeeAll={() => setViewMode("library")}
               headerAction={
                 activePersona.can_post_announcement ? (
                   <PostAnnouncementDialog
                     open={isCreateModalOpen}
                     onOpenChange={setIsCreateModalOpen}
+                    onSuccess={(newId) => handleOpenNotice(newId)}
                     align="end"
                     trigger={
                       <Button
@@ -162,7 +162,7 @@ export function AnnouncementsLibrary({
         </div>
 
         {/* Centered News & General Announcements Sections */}
-        <div className="w-full max-w-5xl mx-auto pt-8 space-y-10">
+        <div className="w-full max-w-6xl mx-auto pt-8 space-y-10">
           <PortalFeedSection
             title="News"
             searchPlaceholder="Search News..."
@@ -199,6 +199,7 @@ export function AnnouncementsLibrary({
           <PostAnnouncementDialog
             open={isCreateModalOpen}
             onOpenChange={setIsCreateModalOpen}
+            onSuccess={(newId) => handleOpenNotice(newId)}
             align="start"
             trigger={
               <Button
@@ -265,7 +266,7 @@ export function AnnouncementsLibrary({
         ) : filteredAnnouncements.length === 0 ? (
           <div className="p-16 text-center space-y-3">
             <div className="w-12 h-12 rounded-full bg-muted text-muted-foreground flex items-center justify-center mx-auto">
-              <FolderLock className="w-6 h-6" />
+              <FileText className="w-6 h-6 text-muted-foreground" />
             </div>
             <h4 className="text-sm font-semibold text-foreground">No Announcements Available</h4>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
@@ -289,9 +290,6 @@ export function AnnouncementsLibrary({
                   <TableHead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
                     RECIPIENTS
                   </TableHead>
-                  <TableHead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                    FILES
-                  </TableHead>
                   <TableHead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider text-right py-3.5 pr-5">
                     ACTION
                   </TableHead>
@@ -305,20 +303,21 @@ export function AnnouncementsLibrary({
                   return (
                     <TableRow
                       key={item.id}
-                      onClick={() => handleOpenFolder(item.id)}
+                      onClick={() => handleOpenNotice(item.id)}
                       className="cursor-pointer transition-colors group hover:bg-muted/40"
                     >
                       {/* TITLE */}
                       <TableCell className="py-3.5 font-medium">
                         <div className="flex items-center gap-3">
-                          {/* Folder Icon in Light Amber Box */}
-                          <div className="h-9 w-9 rounded-lg bg-amber-50/80 border border-amber-200/70 flex items-center justify-center shrink-0">
-                            <Folder className="w-4 h-4 text-amber-500 fill-amber-500/20" />
-                          </div>
+                          {/* File App Logo (Word / PDF / Excel) */}
+                          <FileAppLogo type={item.file_type || "DOC"} className="w-8 h-8" />
 
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-foreground truncate group-hover:text-primary transition-colors">
-                              {item.title}
+                              {item.file_name || `${item.title}.docx`}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground font-normal truncate">
+                              {item.file_type === "PDF" ? "PDF Document" : item.file_type === "XLS" ? "Excel Spreadsheet" : "Word Document"}
                             </p>
                           </div>
                         </div>
@@ -379,17 +378,6 @@ export function AnnouncementsLibrary({
                         </div>
                       </TableCell>
 
-                      {/* FILES */}
-                      <TableCell className="py-3.5 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 text-sm text-foreground">
-                          <FileText className="w-3.5 h-3.5 text-muted-foreground" />
-                          <span>
-                            {item.attachment_count || 1} File
-                            {(item.attachment_count || 1) > 1 ? "s" : ""}
-                          </span>
-                        </div>
-                      </TableCell>
-
                       {/* ACTION */}
                       <TableCell
                         className="py-3.5 text-right whitespace-nowrap pr-5"
@@ -408,10 +396,10 @@ export function AnnouncementsLibrary({
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-40 text-xs">
                               <DropdownMenuItem
-                                onClick={() => handleOpenFolder(item.id)}
+                                onClick={() => handleOpenNotice(item.id)}
                                 className="cursor-pointer"
                               >
-                                View Details
+                                Open File
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={(e) => handleCopyLink(item.id, e)}

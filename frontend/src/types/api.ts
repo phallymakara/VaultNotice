@@ -67,6 +67,10 @@ export interface AnnouncementSummary {
   acknowledgement_count?: number
   target_summary: string[]
   attachment_count: number
+  file_name?: string
+  file_type?: "PDF" | "DOC" | "XLS"
+  file_size?: number
+  file?: FileItem
 }
 
 export interface GroupMemberItem {
@@ -96,6 +100,9 @@ export interface FileItem {
   uploaded_by?: string
   version?: string
   last_modified?: string | null
+  blob_url?: string
+  file_content?: string
+  raw_file?: File
 }
 
 export interface AnnouncementPermissionItem {

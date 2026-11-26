@@ -1,5 +1,5 @@
 import { ReactNode } from "react"
-import { Folder } from "lucide-react"
+import { FileAppLogo } from "@/components/icons/FileAppLogos"
 import { AnnouncementSummary } from "@/types/api"
 import { getShortRecipientCode, getFullRecipientName } from "@/constants/shortcuts"
 
@@ -11,7 +11,7 @@ interface AnnouncementsFeedWidgetProps {
   headerAction?: ReactNode
 }
 
-function cleanFolderName(folderName?: string, title?: string, createdAt?: string): string {
+function cleanFileTitle(folderName?: string, title?: string, createdAt?: string): string {
   if (folderName) {
     return folderName.replace(" - ", " ").trim()
   }
@@ -38,6 +38,28 @@ function formatRelativeTime(dateString: string): string {
   } catch {
     return "Recently"
   }
+}
+
+function getFileType(fileName?: string, defaultType?: "PDF" | "DOC" | "XLS"): "PDF" | "DOC" | "XLS" {
+  if (defaultType) return defaultType
+  if (!fileName) return "DOC"
+  const lower = fileName.toLowerCase()
+  if (lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")) return "XLS"
+  if (lower.endsWith(".pdf")) return "PDF"
+  return "DOC"
+}
+
+function getFileTypeLabel(type: "PDF" | "DOC" | "XLS"): string {
+  if (type === "PDF") return "PDF Document"
+  if (type === "XLS") return "Excel Spreadsheet"
+  return "Word Document"
+}
+
+function formatFileSize(bytes?: number): string {
+  if (!bytes) return ""
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 export function AnnouncementsFeedWidget({
@@ -84,7 +106,7 @@ export function AnnouncementsFeedWidget({
           </div>
         ) : (
           announcements.map((item) => {
-            const folderDisplayName = cleanFolderName(
+            const fileDisplayName = cleanFileTitle(
               item.folder_name,
               item.title,
               item.created_at
@@ -93,7 +115,9 @@ export function AnnouncementsFeedWidget({
             const shortcutCode = getShortRecipientCode(rawTarget)
             const fullTargetName = getFullRecipientName(rawTarget)
             const relativeTime = formatRelativeTime(item.created_at)
-            const fileCount = item.attachment_count || 1
+            const resolvedType = getFileType(item.file_name, item.file_type)
+            const typeLabel = getFileTypeLabel(resolvedType)
+            const sizeStr = formatFileSize(item.file_size)
 
             return (
               <div
@@ -103,20 +127,18 @@ export function AnnouncementsFeedWidget({
                   onSelectAnnouncement ? "cursor-pointer hover:bg-slate-50/80" : ""
                 }`}
               >
-                {/* Left: Folder icon + Title & Relative Time */}
+                {/* Left: Word/PDF/Excel File badge + Title & Subtitle */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-7 h-7 flex items-center justify-center shrink-0">
-                    <Folder className="w-5 h-5 text-amber-500 fill-amber-400" />
-                  </div>
+                  <FileAppLogo type={resolvedType} className="w-7 h-7" />
                   <div className="min-w-0 flex-1">
                     <p
                       className="text-xs sm:text-sm font-semibold text-slate-900 truncate max-w-full leading-snug group-hover:text-[#005fb8] transition-colors"
-                      title={folderDisplayName}
+                      title={fileDisplayName}
                     >
-                      {folderDisplayName}
+                      {fileDisplayName}
                     </p>
                     <p className="text-[11px] text-slate-500 font-normal mt-0.5 truncate">
-                      {relativeTime} · {fileCount} {fileCount === 1 ? "file" : "files"}
+                      {relativeTime} · {typeLabel} {sizeStr ? `· ${sizeStr}` : ""}
                     </p>
                   </div>
                 </div>

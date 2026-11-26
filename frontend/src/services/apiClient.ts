@@ -99,20 +99,9 @@ const DEFAULT_MOCK_ANNOUNCEMENTS: AnnouncementDetail[] = [
       {
         id: 101,
         announcement_id: 1,
-        file_name: "Holiday Calendar Q4 2026.pdf",
+        file_name: "Finance Internal Audit 1ab32a.docx",
         file_size: 1258291,
-        mime_type: "application/pdf",
-        is_generated_pdf: true,
-        download_url: "#",
-        uploaded_by: "Sarah Lin",
-        last_modified: "2026-11-02T10:00:00Z",
-      },
-      {
-        id: 102,
-        announcement_id: 1,
-        file_name: "Branch Opening Hours.xlsx",
-        file_size: 46080,
-        mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         is_generated_pdf: false,
         download_url: "#",
         uploaded_by: "Sarah Lin",
@@ -146,8 +135,8 @@ const DEFAULT_MOCK_ANNOUNCEMENTS: AnnouncementDetail[] = [
       {
         id: 201,
         announcement_id: 2,
-        file_name: "Branch_Operations_Protocol_2026.pdf",
-        file_size: 921600,
+        file_name: "Confidential Branch Memo fd55c8.pdf",
+        file_size: 942080,
         mime_type: "application/pdf",
         is_generated_pdf: true,
         download_url: "#",
@@ -182,19 +171,8 @@ const DEFAULT_MOCK_ANNOUNCEMENTS: AnnouncementDetail[] = [
       {
         id: 301,
         announcement_id: 3,
-        file_name: "Executive_Directive_Q4_2026.pdf",
-        file_size: 2457600,
-        mime_type: "application/pdf",
-        is_generated_pdf: true,
-        download_url: "#",
-        uploaded_by: "Sarah Lin",
-        last_modified: "2026-11-02T08:15:00Z",
-      },
-      {
-        id: 302,
-        announcement_id: 3,
-        file_name: "Q4_Regional_Budget.xlsx",
-        file_size: 114688,
+        file_name: "Q4 Executive Branch Directive.xlsx",
+        file_size: 117760,
         mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         is_generated_pdf: false,
         download_url: "#",
@@ -230,7 +208,7 @@ const DEFAULT_MOCK_ANNOUNCEMENTS: AnnouncementDetail[] = [
       {
         id: 401,
         announcement_id: 4,
-        file_name: "Cybersecurity_Policy_v4.pdf",
+        file_name: "Information Security & Cybersecurity Directive.pdf",
         file_size: 1572864,
         mime_type: "application/pdf",
         is_generated_pdf: true,
@@ -266,20 +244,9 @@ const DEFAULT_MOCK_ANNOUNCEMENTS: AnnouncementDetail[] = [
       {
         id: 501,
         announcement_id: 5,
-        file_name: "Credit_Underwriting_Matrix.pdf",
+        file_name: "Credit Risk Management Guidelines v3.2.docx",
         file_size: 2097152,
-        mime_type: "application/pdf",
-        is_generated_pdf: true,
-        download_url: "#",
-        uploaded_by: "Sarah Lin",
-        last_modified: "2026-10-25T11:00:00Z",
-      },
-      {
-        id: 502,
-        announcement_id: 5,
-        file_name: "SME_Collateral_Schedule.xlsx",
-        file_size: 81920,
-        mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         is_generated_pdf: false,
         download_url: "#",
         uploaded_by: "Sarah Lin",
@@ -289,7 +256,7 @@ const DEFAULT_MOCK_ANNOUNCEMENTS: AnnouncementDetail[] = [
   },
 ]
 
-const STORAGE_KEY = "vaultnotice_mock_announcements"
+const STORAGE_KEY = "vaultnotice_mock_announcements_v3"
 
 export function isAnnouncementVisibleToUser(
   announcement: AnnouncementDetail,
@@ -395,6 +362,12 @@ export function isAnnouncementVisibleToUser(
 
   return false
 }
+
+// In-memory cache for live uploaded File objects and their Blob URLs
+const uploadedFilesCache = new Map<
+  number,
+  { raw_file?: File; blob_url?: string; file_content?: string }
+>()
 
 class ApiClient {
   private currentUserId: string = "user-sarah"
@@ -513,26 +486,48 @@ class ApiClient {
     )
 
     const list = visibleList.slice(offset, offset + limit)
-    return list.map((a) => ({
-      id: a.id,
-      title: a.title,
-      folder_name: a.folder_name,
-      author_id: a.author_id,
-      author_name: a.author_name,
-      created_at: a.created_at,
-      status: a.status,
-      confidentiality_level: a.confidentiality_level,
-      expires_at: a.expires_at,
-      acknowledged: a.acknowledged,
-      acknowledgement_count: a.acknowledgement_count,
-      target_summary: a.target_summary,
-      attachment_count: a.files ? a.files.length : 0,
-    }))
+    return list.map((a) => {
+      const primaryFile = a.files && a.files.length > 0 ? a.files[0] : undefined
+      const fileName = primaryFile ? primaryFile.file_name : `${a.title}.docx`
+      let fileType: "PDF" | "DOC" | "XLS" = "DOC"
+      const lower = fileName.toLowerCase()
+      if (lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")) fileType = "XLS"
+      else if (lower.endsWith(".pdf")) fileType = "PDF"
+      else fileType = "DOC"
+
+      return {
+        id: a.id,
+        title: a.title,
+        folder_name: a.folder_name,
+        author_id: a.author_id,
+        author_name: a.author_name,
+        created_at: a.created_at,
+        status: a.status,
+        confidentiality_level: a.confidentiality_level,
+        expires_at: a.expires_at,
+        acknowledged: a.acknowledged,
+        acknowledgement_count: a.acknowledgement_count,
+        target_summary: a.target_summary,
+        attachment_count: a.files ? a.files.length : 1,
+        file_name: fileName,
+        file_type: fileType,
+        file_size: primaryFile ? primaryFile.file_size : undefined,
+        file: primaryFile,
+      }
+    })
   }
 
   async getAnnouncementDetails(id: number): Promise<AnnouncementDetail> {
     const match = this.announcements.find((a) => a.id === Number(id))
-    if (match) return match
+    if (match) {
+      const cached = uploadedFilesCache.get(Number(id))
+      if (cached && match.files && match.files.length > 0) {
+        match.files[0].raw_file = cached.raw_file
+        match.files[0].blob_url = cached.blob_url
+        match.files[0].file_content = cached.file_content
+      }
+      return match
+    }
 
     // If ID is not in initial list, generate a clean fallback so detail view always renders perfectly
     const fallback: AnnouncementDetail = {
@@ -619,23 +614,63 @@ class ApiClient {
 
     const filesRaw = formData.getAll("files")
     const newId = Date.now()
-    const newFiles = filesRaw.map((f, i) => {
-      const fileObj = f as File
-      const name = fileObj.name || `Document_${i + 1}.pdf`
-      const size = fileObj.size || 102400
-      const isPdf = name.toLowerCase().endsWith(".pdf")
-      return {
-        id: Date.now() + i + 1,
-        announcement_id: newId,
-        file_name: name,
-        file_size: size,
-        mime_type: isPdf ? "application/pdf" : "application/octet-stream",
-        is_generated_pdf: isPdf,
-        download_url: "#",
-        uploaded_by: "Sarah Lin",
-        last_modified: new Date().toISOString(),
-      }
-    })
+    const newFiles = await Promise.all(
+      filesRaw.map(async (f, i) => {
+        const fileObj = f as File
+        const name = fileObj.name || `Document_${i + 1}.pdf`
+        const size = fileObj.size || 102400
+        const lower = name.toLowerCase()
+        const isPdf = lower.endsWith(".pdf")
+        const isXls = lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")
+        const mime = isPdf
+          ? "application/pdf"
+          : isXls
+          ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          : "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+        let blobUrl: string | undefined = undefined
+        let fileContent: string | undefined = undefined
+
+        try {
+          if (fileObj && typeof fileObj.slice === "function") {
+            blobUrl = URL.createObjectURL(fileObj)
+            if (lower.endsWith(".csv") || lower.endsWith(".txt") || lower.endsWith(".md")) {
+              fileContent = await fileObj.text()
+            }
+          }
+        } catch {
+          // ignore
+        }
+
+        const fileRecord = {
+          id: Date.now() + i + 1,
+          announcement_id: newId,
+          file_name: name,
+          file_size: size,
+          mime_type: mime,
+          is_generated_pdf: isPdf,
+          download_url: blobUrl || "#",
+          blob_url: blobUrl,
+          file_content: fileContent,
+          raw_file: fileObj,
+          uploaded_by: "Sarah Lin",
+          last_modified: new Date().toISOString(),
+        }
+
+        uploadedFilesCache.set(newId, {
+          raw_file: fileObj,
+          blob_url: blobUrl,
+          file_content: fileContent,
+        })
+        uploadedFilesCache.set(fileRecord.id, {
+          raw_file: fileObj,
+          blob_url: blobUrl,
+          file_content: fileContent,
+        })
+
+        return fileRecord
+      })
+    )
 
     const folderDate = new Date().toISOString().slice(0, 10)
     const newAnnouncement: AnnouncementDetail = {

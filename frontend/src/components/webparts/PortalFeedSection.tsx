@@ -9,7 +9,7 @@ interface PortalFeedSectionProps {
   items: PortalCardItem[]
 }
 
-const ITEMS_PER_PAGE = 3
+const ITEMS_PER_PAGE = 4
 
 /**
  * Renders a compact file type indicator badge in the bottom-left corner of a card preview.
@@ -196,7 +196,7 @@ export function PortalFeedSection({
           No matching items found.
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
           {visibleItems.map((item) => (
             <article
               key={item.id}

@@ -34,61 +34,65 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans antialiased">
-      {/* Top Navigation Bar with Portal Tabs */}
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
-          {/* Left: Brand Logo */}
-          <div className="flex items-center shrink-0 xl:flex-1">
-            <button
-              type="button"
-              onClick={handleLogoClick}
-              aria-label="Woori Bank Home"
-              className="flex items-center hover:opacity-90 transition-opacity cursor-pointer shrink-0"
-            >
-              <img
-                src={headerLogo}
-                alt="Woori Bank"
-                className="h-6 sm:h-7 w-auto object-contain select-none"
-              />
-            </button>
-          </div>
+      {/* Top Navigation Bar with Portal Tabs (hidden when viewing file) */}
+      {!selectedAnnouncementId && (
+        <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur-xs">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+            {/* Left: Brand Logo */}
+            <div className="flex items-center shrink-0 xl:flex-1">
+              <button
+                type="button"
+                onClick={handleLogoClick}
+                aria-label="Woori Bank Home"
+                className="flex items-center hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+              >
+                <img
+                  src={headerLogo}
+                  alt="Woori Bank"
+                  className="h-6 sm:h-7 w-auto object-contain select-none"
+                />
+              </button>
+            </div>
 
-          {/* Center: Portal Header Navigation Tabs */}
-          <nav className="flex items-center lg:justify-center space-x-1 overflow-x-auto h-14 scrollbar-none min-w-0 flex-1 xl:flex-none">
-            {PORTAL_NAV_ITEMS.map((tab) => {
-              const isActive = activePortalTab === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setActivePortalTab(tab.id)
-                    if (tab.id === "Home") {
-                      navigateToAnnouncementsList()
-                    }
-                  }}
-                  className={`h-14 px-3 flex items-center text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
-                    isActive
-                      ? "border-[#002d62] text-slate-900 font-semibold"
-                      : "border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              )
-            })}
-          </nav>
+            {/* Center: Portal Header Navigation Tabs */}
+            <nav className="flex items-center lg:justify-center space-x-1 overflow-x-auto h-14 scrollbar-none min-w-0 flex-1 xl:flex-none">
+              {PORTAL_NAV_ITEMS.map((tab) => {
+                const isActive = activePortalTab === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => {
+                      setActivePortalTab(tab.id)
+                      if (tab.id === "Home") {
+                        navigateToAnnouncementsList()
+                      }
+                    }}
+                    className={`h-14 px-3 flex items-center text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                      isActive
+                        ? "border-[#002d62] text-slate-900 font-semibold"
+                        : "border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                )
+              })}
+            </nav>
 
-          {/* Right: User Profile Menu */}
-          <div className="flex items-center justify-end space-x-2 sm:space-x-3 shrink-0 xl:flex-1">
-            <UserNav />
+            {/* Right: User Profile Menu */}
+            <div className="flex items-center justify-end space-x-2 sm:space-x-3 shrink-0 xl:flex-1">
+              <UserNav />
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* Main Content Area */}
       <main
         key={`${activePortalTab}-${activePersona.id}-${selectedAnnouncementId ?? "list"}`}
-        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-in flex flex-col"
+        className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 ${
+          selectedAnnouncementId ? "py-3" : "py-6"
+        } animate-fade-in flex flex-col`}
       >
         {activePortalTab !== "Home" ? (
           <div className="w-full max-w-6xl mx-auto py-6 animate-fade-in space-y-4">
