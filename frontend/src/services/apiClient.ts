@@ -99,10 +99,10 @@ const DEFAULT_MOCK_ANNOUNCEMENTS: AnnouncementDetail[] = [
       {
         id: 101,
         announcement_id: 1,
-        file_name: "Finance Internal Audit 1ab32a.docx",
+        file_name: "Finance Internal Audit 1ab32a.pdf",
         file_size: 1258291,
-        mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        is_generated_pdf: false,
+        mime_type: "application/pdf",
+        is_generated_pdf: true,
         download_url: "#",
         uploaded_by: "Sarah Lin",
         last_modified: "2026-11-02T10:00:00Z",
@@ -171,10 +171,10 @@ const DEFAULT_MOCK_ANNOUNCEMENTS: AnnouncementDetail[] = [
       {
         id: 301,
         announcement_id: 3,
-        file_name: "Q4 Executive Branch Directive.xlsx",
+        file_name: "Q4 Executive Branch Directive.pdf",
         file_size: 117760,
-        mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        is_generated_pdf: false,
+        mime_type: "application/pdf",
+        is_generated_pdf: true,
         download_url: "#",
         uploaded_by: "Sarah Lin",
         last_modified: "2026-11-02T08:15:00Z",
@@ -244,10 +244,10 @@ const DEFAULT_MOCK_ANNOUNCEMENTS: AnnouncementDetail[] = [
       {
         id: 501,
         announcement_id: 5,
-        file_name: "Credit Risk Management Guidelines v3.2.docx",
+        file_name: "Credit Risk Management Guidelines v3.2.pdf",
         file_size: 2097152,
-        mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        is_generated_pdf: false,
+        mime_type: "application/pdf",
+        is_generated_pdf: true,
         download_url: "#",
         uploaded_by: "Sarah Lin",
         last_modified: "2026-10-25T11:00:00Z",
@@ -256,7 +256,7 @@ const DEFAULT_MOCK_ANNOUNCEMENTS: AnnouncementDetail[] = [
   },
 ]
 
-const STORAGE_KEY = "vaultnotice_mock_announcements_v3"
+const STORAGE_KEY = "vaultnotice_mock_announcements_pdf_v2"
 
 export function isAnnouncementVisibleToUser(
   announcement: AnnouncementDetail,
@@ -488,12 +488,9 @@ class ApiClient {
     const list = visibleList.slice(offset, offset + limit)
     return list.map((a) => {
       const primaryFile = a.files && a.files.length > 0 ? a.files[0] : undefined
-      const fileName = primaryFile ? primaryFile.file_name : `${a.title}.docx`
-      let fileType: "PDF" | "DOC" | "XLS" = "DOC"
-      const lower = fileName.toLowerCase()
-      if (lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")) fileType = "XLS"
-      else if (lower.endsWith(".pdf")) fileType = "PDF"
-      else fileType = "DOC"
+      const rawName = primaryFile ? primaryFile.file_name : `${a.title}.pdf`
+      const fileName = rawName.replace(/\.(docx|xlsx|xls|doc|csv)$/i, ".pdf")
+      const fileType = "PDF" as const
 
       return {
         id: a.id,
@@ -565,17 +562,6 @@ class ApiClient {
           uploaded_by: "Sarah Lin",
           last_modified: "2026-11-02T10:00:00Z",
         },
-        {
-          id: 102,
-          announcement_id: Number(id),
-          file_name: "Branch Opening Hours.xlsx",
-          file_size: 46080,
-          mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          is_generated_pdf: false,
-          download_url: "#",
-          uploaded_by: "Sarah Lin",
-          last_modified: "2026-11-02T10:00:00Z",
-        },
       ],
     }
     return fallback
@@ -617,16 +603,11 @@ class ApiClient {
     const newFiles = await Promise.all(
       filesRaw.map(async (f, i) => {
         const fileObj = f as File
-        const name = fileObj.name || `Document_${i + 1}.pdf`
-        const size = fileObj.size || 102400
-        const lower = name.toLowerCase()
-        const isPdf = lower.endsWith(".pdf")
-        const isXls = lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")
-        const mime = isPdf
-          ? "application/pdf"
-          : isXls
-          ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          : "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        const rawName = fileObj?.name || `Document_${i + 1}.pdf`
+        const name = rawName.replace(/\.(docx|xlsx|xls|doc|csv)$/i, ".pdf")
+        const size = fileObj?.size || 102400
+        const mime = "application/pdf"
+        const isPdf = true
 
         let blobUrl: string | undefined = undefined
         let fileContent: string | undefined = undefined
@@ -634,7 +615,7 @@ class ApiClient {
         try {
           if (fileObj && typeof fileObj.slice === "function") {
             blobUrl = URL.createObjectURL(fileObj)
-            if (lower.endsWith(".csv") || lower.endsWith(".txt") || lower.endsWith(".md")) {
+            if (name.toLowerCase().endsWith(".txt") || name.toLowerCase().endsWith(".md")) {
               fileContent = await fileObj.text()
             }
           }

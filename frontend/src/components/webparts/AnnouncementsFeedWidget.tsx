@@ -40,19 +40,12 @@ function formatRelativeTime(dateString: string): string {
   }
 }
 
-function getFileType(fileName?: string, defaultType?: "PDF" | "DOC" | "XLS"): "PDF" | "DOC" | "XLS" {
-  if (defaultType) return defaultType
-  if (!fileName) return "DOC"
-  const lower = fileName.toLowerCase()
-  if (lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")) return "XLS"
-  if (lower.endsWith(".pdf")) return "PDF"
-  return "DOC"
+function getFileType(): "PDF" {
+  return "PDF"
 }
 
-function getFileTypeLabel(type: "PDF" | "DOC" | "XLS"): string {
-  if (type === "PDF") return "PDF Document"
-  if (type === "XLS") return "Excel Spreadsheet"
-  return "Word Document"
+function getFileTypeLabel(): string {
+  return "PDF Document"
 }
 
 function formatFileSize(bytes?: number): string {
@@ -115,8 +108,8 @@ export function AnnouncementsFeedWidget({
             const shortcutCode = getShortRecipientCode(rawTarget)
             const fullTargetName = getFullRecipientName(rawTarget)
             const relativeTime = formatRelativeTime(item.created_at)
-            const resolvedType = getFileType(item.file_name, item.file_type)
-            const typeLabel = getFileTypeLabel(resolvedType)
+            const resolvedType = getFileType()
+            const typeLabel = getFileTypeLabel()
             const sizeStr = formatFileSize(item.file_size)
 
             return (
@@ -127,7 +120,7 @@ export function AnnouncementsFeedWidget({
                   onSelectAnnouncement ? "cursor-pointer hover:bg-slate-50/80" : ""
                 }`}
               >
-                {/* Left: Word/PDF/Excel File badge + Title & Subtitle */}
+                {/* Left: PDF File badge + Title & Subtitle */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <FileAppLogo type={resolvedType} className="w-7 h-7" />
                   <div className="min-w-0 flex-1">

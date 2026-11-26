@@ -37,7 +37,7 @@ export interface RecipientItem {
 interface AttachedDoc {
   id: string
   name: string
-  type: "pdf" | "excel" | "generic"
+  type: "pdf"
   file?: File
 }
 
@@ -203,14 +203,17 @@ export function PostAnnouncementCard({
     if (!e.target.files || e.target.files.length === 0) return
     const f = e.target.files[0]
     const ext = f.name.split(".").pop()?.toLowerCase()
-    let type: "pdf" | "excel" | "generic" = "generic"
-    if (ext === "pdf") type = "pdf"
-    else if (ext === "xls" || ext === "xlsx") type = "excel"
+    if (ext !== "pdf" && f.type !== "application/pdf") {
+      setErrorMessage("Only PDF documents (.pdf) are allowed.")
+      if (fileInputRef.current) fileInputRef.current.value = ""
+      return
+    }
+    setErrorMessage(null)
 
     const newDoc: AttachedDoc = {
       id: `upload-${Date.now()}`,
       name: f.name,
-      type,
+      type: "pdf",
       file: f,
     }
     // Only one file allowed per announcement
@@ -240,7 +243,7 @@ export function PostAnnouncementCard({
       return
     }
     if (attachedDocs.length === 0) {
-      setErrorMessage("Please attach a file (Word, PDF, or Excel) to upload.")
+      setErrorMessage("Please attach a PDF document (.pdf) to upload.")
       return
     }
 
@@ -255,10 +258,10 @@ export function PostAnnouncementCard({
         formData.append("files", doc.file)
       } else {
         const blob = new Blob([`VaultNotice content for ${doc.name}`], {
-          type: doc.type === "pdf" ? "application/pdf" : "application/octet-stream",
+          type: "application/pdf",
         })
         const mockFile = new File([blob], doc.name, {
-          type: doc.type === "pdf" ? "application/pdf" : "application/octet-stream",
+          type: "application/pdf",
         })
         formData.append("files", mockFile)
       }
@@ -610,7 +613,7 @@ export function PostAnnouncementCard({
             >
               <div className="flex items-center gap-2 min-w-0">
                 <FileAppLogo
-                  type={doc.type === "pdf" ? "PDF" : doc.type === "excel" ? "XLS" : "DOC"}
+                  type="PDF"
                   className="w-5 h-5"
                 />
                 <span className="truncate text-slate-800 font-medium">{doc.name}</span>
@@ -625,9 +628,10 @@ export function PostAnnouncementCard({
             </div>
           ))}
 
-          {/* Attach single file */}
+          {/* Attach single file (PDF only) */}
           <input
             type="file"
+            accept=".pdf,application/pdf"
             ref={fileInputRef}
             onChange={handleFileChange}
             className="hidden"
@@ -639,7 +643,7 @@ export function PostAnnouncementCard({
               className="text-[#005fb8] hover:text-[#004280] text-xs font-medium inline-flex items-center gap-1 pt-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Attach file</span>
+              <span>Attach PDF</span>
             </button>
           ) : (
             <button
@@ -647,7 +651,7 @@ export function PostAnnouncementCard({
               onClick={() => fileInputRef.current?.click()}
               className="text-slate-500 hover:text-slate-700 text-xs font-normal inline-flex items-center gap-1 pt-1 cursor-pointer"
             >
-              <span>Replace file</span>
+              <span>Replace PDF</span>
             </button>
           )}
         </div>

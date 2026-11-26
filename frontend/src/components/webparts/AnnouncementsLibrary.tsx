@@ -241,15 +241,15 @@ export function AnnouncementsLibrary({
                       {/* TITLE */}
                       <TableCell className="py-3.5 font-medium">
                         <div className="flex items-center gap-3">
-                          {/* File App Logo (Word / PDF / Excel) */}
-                          <FileAppLogo type={item.file_type || "DOC"} className="w-8 h-8" />
+                          {/* File App Logo (PDF only) */}
+                          <FileAppLogo type="PDF" className="w-8 h-8" />
 
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-foreground truncate group-hover:text-primary transition-colors">
-                              {item.file_name || `${item.title}.docx`}
+                              {item.file_name || (item.title ? `${item.title}.pdf` : "Announcement.pdf")}
                             </p>
                             <p className="text-[11px] text-muted-foreground font-normal truncate">
-                              {item.file_type === "PDF" ? "PDF Document" : item.file_type === "XLS" ? "Excel Spreadsheet" : "Word Document"}
+                              PDF Document
                             </p>
                           </div>
                         </div>
